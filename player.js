@@ -27,9 +27,10 @@
     return;
   }
   const P = Twitch.Player;
+  const start = /^\d{1,7}$/.test(args.get('start')) ? Number(args.get('start')) : 0;
   const player = new P('video', {
     width:'100%', height:'100%', parent:[parent], autoplay:true, muted:false,
-    ...(vod ? {video:'v' + vod} : {channel})
+    ...(vod ? {video:'v' + vod, time:start + 's'} : {channel})
   });
   let ready = false, event = 'START', chat = false;
   function showChat(on) {
@@ -59,6 +60,7 @@
       return {
         event, chat, paused:player.isPaused(), ended:player.getEnded(),
         quality:player.getQuality(), time:vod ? player.getCurrentTime() : null,
+        duration:vod ? player.getDuration() : null,
         levels:q.map(x => typeof x === 'string' ? {id:x,label:x} :
           {id:x.group || x.name, label:x.name || x.group}),
         stats
@@ -66,6 +68,13 @@
     },
     play() { if (ready) { player.setMuted(false); player.play(); } },
     pause() { if (ready) player.pause(); },
+    seek(seconds) {
+      if (!ready || !vod || !Number.isFinite(seconds)) return false;
+      const duration = player.getDuration();
+      if (!(duration > 0)) return false;
+      player.seek(Math.max(0, Math.min(duration - 1, seconds)));
+      return true;
+    },
     quality(id) {
       if (ready && this.read().levels.some(x => x.id === id)) player.setQuality(id);
     },
